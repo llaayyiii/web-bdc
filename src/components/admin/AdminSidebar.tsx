@@ -210,10 +210,14 @@ export function AdminSidebar() {
         {/* Links */}
         <nav
           className={`flex-1 p-3 space-y-1.5 overflow-y-auto ${
-            isCollapsed ? "lg:hidden" : ""
+            isCollapsed ? "lg:px-2" : ""
           }`}
         >
-          <div className="px-3 py-2 text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500">
+          <div
+            className={`px-3 py-2 text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 ${
+              isCollapsed ? "lg:hidden" : ""
+            }`}
+          >
             [ ADMINISTRASI AKADEMIK ]
           </div>
           {navItems.map((item) => {
@@ -224,16 +228,22 @@ export function AdminSidebar() {
                 key={item.href}
                 href={item.href}
                 onClick={() => setIsOpen(false)}
+                title={item.name}
+                aria-label={item.name}
                 className={`retro-btn flex items-center gap-3 px-3 py-2.5 rounded-2xl text-xs font-bold transition-all ${
+                  isCollapsed ? "lg:justify-center lg:px-0" : ""
+                } ${
                   isActive
                     ? "bg-bdc-navy text-white shadow-[3px_3px_0_#000741] border border-bdc-midnight"
                     : "text-slate-700 hover:bg-[#fffefa] hover:text-bdc-midnight hover:shadow-retro-sm border border-transparent hover:border-[#d9dfd7]"
                 }`}
               >
                 <Icon className={`w-4 h-4 shrink-0 ${isActive ? "text-bdc-yellow" : "text-slate-500"}`} />
-                <span className="flex-1">{item.name}</span>
+                <span className={`flex-1 ${isCollapsed ? "lg:hidden" : ""}`}>{item.name}</span>
                 <span
                   className={`font-mono text-[9px] px-1.5 py-0.5 rounded ${
+                    isCollapsed ? "lg:hidden" : ""
+                  } ${
                     isActive ? "bg-white/20 text-white" : "text-slate-400 bg-black/5"
                   }`}
                 >
@@ -246,10 +256,14 @@ export function AdminSidebar() {
           <div className="pt-6 mt-6 border-t border-[#d9dfd7]">
             <Link
               href="/dashboard"
-              className="retro-btn flex items-center gap-2 px-3 py-2.5 rounded-2xl text-xs font-bold text-bdc-midnight bg-[#fffefa] hover:bg-white border border-[#d9dfd7] shadow-retro-sm transition-all"
+              title="Buka Portal Mahasiswa"
+              aria-label="Buka Portal Mahasiswa"
+              className={`retro-btn flex items-center gap-2 px-3 py-2.5 rounded-2xl text-xs font-bold text-bdc-midnight bg-[#fffefa] hover:bg-white border border-[#d9dfd7] shadow-retro-sm transition-all ${
+                isCollapsed ? "lg:justify-center lg:px-0" : ""
+              }`}
             >
-              <ArrowLeft className="w-4 h-4 text-bdc-blue" />
-              <span>Buka Portal Mahasiswa</span>
+              <ArrowLeft className="w-4 h-4 text-bdc-blue shrink-0" />
+              <span className={isCollapsed ? "lg:hidden" : ""}>Buka Portal Mahasiswa</span>
             </Link>
           </div>
         </nav>

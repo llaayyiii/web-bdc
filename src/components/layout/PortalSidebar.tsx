@@ -213,10 +213,14 @@ export function PortalSidebar({ userRole, userName, userNim }: PortalSidebarProp
         {/* Navigation Items */}
         <nav
           className={`flex-1 p-3 space-y-1 overflow-y-auto ${
-            isCollapsed ? "lg:hidden" : ""
+            isCollapsed ? "lg:px-2" : ""
           }`}
         >
-          <div className="px-3 py-2 text-[10px] font-mono font-bold uppercase tracking-widest text-[#6b7880]">
+          <div
+            className={`px-3 py-2 text-[10px] font-mono font-bold uppercase tracking-widest text-[#6b7880] ${
+              isCollapsed ? "lg:hidden" : ""
+            }`}
+          >
             Menu Pembelajaran
           </div>
           {navItems.map((item) => {
@@ -227,7 +231,11 @@ export function PortalSidebar({ userRole, userName, userNim }: PortalSidebarProp
                 key={item.href}
                 href={item.href}
                 onClick={() => setIsOpen(false)}
+                title={item.name}
+                aria-label={item.name}
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-150 group ${
+                  isCollapsed ? "lg:justify-center lg:px-0" : ""
+                } ${
                   isActive
                     ? "bg-bdc-blue text-white font-bold shadow-retro border border-bdc-midnight"
                     : "text-slate-700 hover:bg-[#eae9dc] hover:text-bdc-midnight"
@@ -238,7 +246,7 @@ export function PortalSidebar({ userRole, userName, userNim }: PortalSidebarProp
                     isActive ? "text-bdc-yellow" : "text-slate-500 group-hover:text-bdc-blue"
                   }`}
                 />
-                <div className="flex flex-col min-w-0">
+                <div className={`flex flex-col min-w-0 ${isCollapsed ? "lg:hidden" : ""}`}>
                   <span className="text-xs truncate">{item.name}</span>
                   <span
                     className={`text-[10px] font-normal truncate ${
@@ -255,15 +263,25 @@ export function PortalSidebar({ userRole, userName, userNim }: PortalSidebarProp
           {/* Admin shortcut if user is instructor or admin */}
           {(userRole === "admin" || userRole === "instructor") && (
             <div className="pt-4 mt-3 border-t border-[#d9dfd7]">
-              <div className="px-3 py-1 text-[10px] font-mono font-bold uppercase tracking-wider text-[#6b7880]">
+              <div
+                className={`px-3 py-1 text-[10px] font-mono font-bold uppercase tracking-wider text-[#6b7880] ${
+                  isCollapsed ? "lg:hidden" : ""
+                }`}
+              >
                 Panel Pengelola
               </div>
               <Link
                 href="/admin"
-                className="flex items-center justify-between px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-bdc-midnight border border-slate-300 text-xs font-bold transition-all shadow-retro-sm"
+                title="Dasbor Kurator Admin"
+                aria-label="Dasbor Kurator Admin"
+                className={`flex items-center justify-between px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-bdc-midnight border border-slate-300 text-xs font-bold transition-all shadow-retro-sm ${
+                  isCollapsed ? "lg:justify-center lg:px-0" : ""
+                }`}
               >
-                <span className="font-space">Dasbor Kurator Admin</span>
-                <ExternalLink className="w-3.5 h-3.5 text-bdc-blue" />
+                <span className={`font-space ${isCollapsed ? "lg:hidden" : ""}`}>
+                  Dasbor Kurator Admin
+                </span>
+                <ExternalLink className="w-3.5 h-3.5 text-bdc-blue shrink-0" />
               </Link>
             </div>
           )}
