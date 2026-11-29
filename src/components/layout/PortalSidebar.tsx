@@ -17,6 +17,8 @@ import {
   ExternalLink,
   LogOut,
   Megaphone,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react";
 import { logoutAction } from "@/lib/actions/auth";
 import { BdcDots } from "@/components/ui/BdcDots";
@@ -30,6 +32,7 @@ interface PortalSidebarProps {
 export function PortalSidebar({ userRole, userName, userNim }: PortalSidebarProps) {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(true);
 
   const navItems = [
     {
@@ -124,39 +127,95 @@ export function PortalSidebar({ userRole, userName, userNim }: PortalSidebarProp
 
       {/* Main Sidebar Shell (Styled like GDGoC IPB dash-sidebar) */}
       <aside
-        className={`fixed lg:sticky top-0 left-0 z-50 h-screen w-68 bg-[#f4f3ea] text-bdc-midnight flex flex-col border-r border-[#d9dfd7] shadow-sm transition-transform duration-200 ease-in-out ${
+        className={`fixed lg:sticky top-0 left-0 z-50 h-screen w-68 ${
+          isCollapsed ? "lg:w-16" : "lg:w-68"
+        } bg-[#f4f3ea] text-bdc-midnight flex flex-col border-r border-[#d9dfd7] shadow-sm transition-[width,transform] duration-200 ease-in-out overflow-hidden ${
           isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
         }`}
       >
         {/* Brand Area */}
-        <div className="p-5 border-b border-[#d9dfd7] bg-[#f4f3ea]">
-          <Link href="/" className="flex items-center gap-3 group">
-            <Image
-              src="/logo.svg"
-              alt="BDC Logo"
-              width={48}
-              height={27}
-              className="h-8 w-auto object-contain transition-transform group-hover:scale-105"
-            />
-            <div className="flex flex-col">
-              <div className="flex items-center gap-1.5">
-                <span className="font-space font-extrabold text-sm tracking-tight text-bdc-midnight">
-                  Business Dev Club
-                </span>
-                <BdcDots size="sm" />
-              </div>
-              <div className="flex items-center gap-1.5 mt-0.5">
-                <span className="text-[10px] uppercase font-bold text-bdc-midnight bg-bdc-yellow px-1.5 py-0.2 rounded font-mono border border-slate-800">
-                  UTDI
-                </span>
-                <span className="text-[10px] text-slate-500 font-mono font-medium">Student Chapter</span>
-              </div>
+        <div
+          className={`border-b border-[#d9dfd7] bg-[#f4f3ea] ${
+            isCollapsed ? "p-5 lg:px-2 lg:py-4" : "p-5"
+          }`}
+        >
+          {isCollapsed && (
+            <div className="hidden lg:flex flex-col items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setIsCollapsed(false)}
+                aria-label="Tampilkan sidebar"
+                title="Tampilkan sidebar"
+                className="p-1.5 rounded-xl hover:bg-[#eae9dc] transition-colors cursor-pointer"
+              >
+                <Image
+                  src="/logo.svg"
+                  alt="BDC Logo"
+                  width={48}
+                  height={27}
+                  className="h-7 w-auto object-contain"
+                />
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsCollapsed(false)}
+                aria-label="Buka menu sidebar"
+                title="Buka menu sidebar"
+                className="p-1.5 rounded-xl bg-white text-bdc-midnight border border-slate-300 hover:bg-slate-100 shadow-retro-sm transition-colors cursor-pointer"
+              >
+                <PanelLeftOpen className="w-4 h-4" />
+              </button>
             </div>
-          </Link>
+          )}
+
+          <div
+            className={`flex items-center justify-between gap-2 ${
+              isCollapsed ? "lg:hidden" : ""
+            }`}
+          >
+            <Link href="/" className="flex items-center gap-3 group min-w-0">
+              <Image
+                src="/logo.svg"
+                alt="BDC Logo"
+                width={48}
+                height={27}
+                className="h-8 w-auto object-contain transition-transform group-hover:scale-105 shrink-0"
+              />
+              <div className="flex flex-col min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="font-space font-extrabold text-sm tracking-tight text-bdc-midnight truncate">
+                    Business Dev Club
+                  </span>
+                  <BdcDots size="sm" />
+                </div>
+                <div className="flex items-center gap-1.5 mt-0.5">
+                  <span className="text-[10px] uppercase font-bold text-bdc-midnight bg-bdc-yellow px-1.5 py-0.2 rounded font-mono border border-slate-800">
+                    UTDI
+                  </span>
+                  <span className="text-[10px] text-slate-500 font-mono font-medium truncate">
+                    Student Chapter
+                  </span>
+                </div>
+              </div>
+            </Link>
+            <button
+              type="button"
+              onClick={() => setIsCollapsed(true)}
+              aria-label="Sembunyikan sidebar"
+              title="Sembunyikan sidebar"
+              className="hidden lg:inline-flex p-1.5 rounded-xl bg-white text-bdc-midnight border border-slate-300 hover:bg-slate-100 shadow-retro-sm transition-colors shrink-0 cursor-pointer"
+            >
+              <PanelLeftClose className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         {/* Navigation Items */}
-        <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
+        <nav
+          className={`flex-1 p-3 space-y-1 overflow-y-auto ${
+            isCollapsed ? "lg:hidden" : ""
+          }`}
+        >
           <div className="px-3 py-2 text-[10px] font-mono font-bold uppercase tracking-widest text-[#6b7880]">
             Menu Pembelajaran
           </div>
@@ -211,7 +270,11 @@ export function PortalSidebar({ userRole, userName, userNim }: PortalSidebarProp
         </nav>
 
         {/* User Mini Card on Bottom (Styled like GDGoC IPB dash-account) */}
-        <div className="p-3 border-t border-[#d9dfd7] bg-[#f4f3ea]">
+        <div
+          className={`p-3 border-t border-[#d9dfd7] bg-[#f4f3ea] ${
+            isCollapsed ? "lg:hidden" : ""
+          }`}
+        >
           <div className="p-2.5 rounded-xl bg-white border border-[#d5dcd0] flex items-center gap-3 shadow-sm">
             <div className="w-9 h-9 font-pixel bg-[#e6eddc] border border-[#c9d7bc] text-bdc-midnight font-bold text-sm flex items-center justify-center shrink-0 shadow-retro-sm">
               {userName ? userName.charAt(0).toUpperCase() : "M"}

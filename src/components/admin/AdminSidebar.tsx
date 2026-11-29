@@ -19,6 +19,8 @@ import {
   LogOut,
   Megaphone,
   BookOpen,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react";
 import { logoutAction } from "@/lib/actions/auth";
 import { BdcDots } from "@/components/ui/BdcDots";
@@ -26,6 +28,7 @@ import { BdcDots } from "@/components/ui/BdcDots";
 export function AdminSidebar() {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(true);
   const [showEmail, setShowEmail] = useState(true);
 
   // Pulihkan preferensi tampil/sembunyi email (disimpan di browser)
@@ -120,42 +123,96 @@ export function AdminSidebar() {
 
       {/* Main Sidebar */}
       <aside
-        className={`fixed lg:sticky top-0 left-0 z-50 h-screen w-64 bg-[#f4f3ea] text-slate-700 flex flex-col border-r border-[#d9dfd7] transition-transform duration-200 font-sans ${
+        className={`fixed lg:sticky top-0 left-0 z-50 h-screen w-64 ${
+          isCollapsed ? "lg:w-16" : "lg:w-64"
+        } bg-[#f4f3ea] text-slate-700 flex flex-col border-r border-[#d9dfd7] transition-[width,transform] duration-200 overflow-hidden font-sans ${
           isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
         }`}
       >
         {/* Brand */}
-        <div className="p-5 border-b border-[#d9dfd7]">
-          <div className="flex items-center gap-3">
-            <Image
-              src="/logo.svg"
-              alt="BDC Logo"
-              width={48}
-              height={27}
-              className="h-8 w-auto object-contain"
-            />
-            <div>
-              <div className="flex items-center gap-1.5">
-                <span className="font-space font-bold text-sm text-bdc-midnight tracking-tight">Admin BDC</span>
-                <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-bdc-yellow text-bdc-midnight border border-bdc-midnight shadow-retro-sm uppercase">
-                  Curator
-                </span>
-              </div>
-              <span className="font-mono text-[10px] text-slate-500 font-medium block">
-                Biro Kemahasiswaan UTDI
-              </span>
+        <div
+          className={`border-b border-[#d9dfd7] ${
+            isCollapsed ? "p-5 lg:px-2 lg:py-4" : "p-5"
+          }`}
+        >
+          {isCollapsed && (
+            <div className="hidden lg:flex flex-col items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setIsCollapsed(false)}
+                aria-label="Tampilkan sidebar admin"
+                title="Tampilkan sidebar admin"
+                className="p-1.5 rounded-xl hover:bg-[#eae9dc] transition-colors cursor-pointer"
+              >
+                <Image
+                  src="/logo.svg"
+                  alt="BDC Logo"
+                  width={48}
+                  height={27}
+                  className="h-7 w-auto object-contain"
+                />
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsCollapsed(false)}
+                aria-label="Buka menu sidebar admin"
+                title="Buka menu sidebar admin"
+                className="retro-btn p-1.5 rounded-xl bg-white border border-[#d9dfd7] text-bdc-midnight shadow-retro-sm transition-colors cursor-pointer"
+              >
+                <PanelLeftOpen className="w-4 h-4" />
+              </button>
             </div>
-          </div>
-          <div className="mt-3 pt-3 border-t border-[#d9dfd7] flex items-center justify-between">
-            <span className="font-mono text-[10px] text-bdc-blue font-bold tracking-wider">
-              [ ADMIN CONSOLE ]
-            </span>
-            <BdcDots size="sm" />
+          )}
+
+          <div className={isCollapsed ? "lg:hidden" : ""}>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-3 min-w-0">
+                <Image
+                  src="/logo.svg"
+                  alt="BDC Logo"
+                  width={48}
+                  height={27}
+                  className="h-8 w-auto object-contain shrink-0"
+                />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-space font-bold text-sm text-bdc-midnight tracking-tight truncate">
+                      Admin BDC
+                    </span>
+                    <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-bdc-yellow text-bdc-midnight border border-bdc-midnight shadow-retro-sm uppercase shrink-0">
+                      Curator
+                    </span>
+                  </div>
+                  <span className="font-mono text-[10px] text-slate-500 font-medium block truncate">
+                    Biro Kemahasiswaan UTDI
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsCollapsed(true)}
+                aria-label="Sembunyikan sidebar admin"
+                title="Sembunyikan sidebar admin"
+                className="hidden lg:inline-flex retro-btn p-1.5 rounded-xl bg-white border border-[#d9dfd7] text-bdc-midnight shadow-retro-sm shrink-0 cursor-pointer"
+              >
+                <PanelLeftClose className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="mt-3 pt-3 border-t border-[#d9dfd7] flex items-center justify-between">
+              <span className="font-mono text-[10px] text-bdc-blue font-bold tracking-wider">
+                [ ADMIN CONSOLE ]
+              </span>
+              <BdcDots size="sm" />
+            </div>
           </div>
         </div>
 
         {/* Links */}
-        <nav className="flex-1 p-3 space-y-1.5 overflow-y-auto">
+        <nav
+          className={`flex-1 p-3 space-y-1.5 overflow-y-auto ${
+            isCollapsed ? "lg:hidden" : ""
+          }`}
+        >
           <div className="px-3 py-2 text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500">
             [ ADMINISTRASI AKADEMIK ]
           </div>
@@ -198,7 +255,11 @@ export function AdminSidebar() {
         </nav>
 
         {/* Footer info card */}
-        <div className="p-3 border-t border-[#d9dfd7]">
+        <div
+          className={`p-3 border-t border-[#d9dfd7] ${
+            isCollapsed ? "lg:hidden" : ""
+          }`}
+        >
           <div className="p-3 rounded-2xl bg-[#fffefa] border border-[#d9dfd7] shadow-retro-sm flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-bdc-midnight text-bdc-yellow font-pixel text-xs flex items-center justify-center shrink-0 border border-bdc-midnight shadow-retro-sm">
               SA
