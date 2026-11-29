@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import QRCode from "qrcode";
@@ -26,11 +26,15 @@ interface SessionPresenterProps {
   initialAttendees: AttendanceRecord[];
 }
 
+const ROTATION_INTERVAL_SECONDS = 60;
+
 export function SessionPresenter({ session, initialAttendees }: SessionPresenterProps) {
   const [currentSession, setCurrentSession] = useState(session);
   const [qrDataUrl, setQrDataUrl] = useState<string>("");
   const [attendees, setAttendees] = useState<AttendanceRecord[]>(initialAttendees);
   const [isRotating, setIsRotating] = useState(false);
+  const [secondsLeft, setSecondsLeft] = useState(ROTATION_INTERVAL_SECONDS);
+  const rotatingRef = useRef(false);
 
   // Generate QR code when token changes
   useEffect(() => {
@@ -60,19 +64,45 @@ export function SessionPresenter({ session, initialAttendees }: SessionPresenter
     return () => clearInterval(pollInterval);
   }, [currentSession.id]);
 
-  const handleRotateToken = async () => {
+  const handleRotateToken = useCallback(async () => {
+    if (rotatingRef.current) return;
+    rotatingRef.current = true;
     setIsRotating(true);
     try {
       const res = await adminRotateSessionTokenAction(currentSession.id);
       if (res.success && res.token) {
         setCurrentSession((prev) => ({ ...prev, qr_token: res.token! }));
       }
+      setSecondsLeft(ROTATION_INTERVAL_SECONDS);
     } catch (err) {
       console.error("Failed to rotate token:", err);
     } finally {
+      rotatingRef.current = false;
       setIsRotating(false);
     }
-  };
+  }, [currentSession.id]);
+
+  // Jika sesi lama masih memakai format non-6-digit, putar sekali saat presenter dibuka
+  useEffect(() => {
+    if (!/^\d{6}$/.test(session.qr_token)) {
+      handleRotateToken();
+    }
+  }, [session.qr_token, handleRotateToken]);
+
+  // Countdown 1 menit + rotasi token otomatis
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setSecondsLeft((prev) => {
+        if (prev <= 1) {
+          handleRotateToken();
+          return ROTATION_INTERVAL_SECONDS;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [handleRotateToken]);
 
   const handleToggleFullscreen = () => {
     if (!document.fullscreenElement) {
@@ -188,27 +218,62 @@ export function SessionPresenter({ session, initialAttendees }: SessionPresenter
             )}
           </div>
 
-          {/* Dynamic Token Display & Manual Rotation */}
+          {/* Dynamic Token Display, Countdown Animation & Rotation */}
           <div className="mt-8 space-y-3 w-full max-w-md">
-            <div className="flex items-center justify-between px-5 py-3.5 rounded-2xl bg-black/50 border border-white/15 backdrop-blur-md shadow-retro-sm">
-              <div className="text-left">
-                <span className="font-mono text-[10px] uppercase font-bold text-slate-400 block tracking-wider">
-                  Token Alternatif Mahasiswa
-                </span>
-                <span className="font-mono text-lg font-bold text-bdc-yellow tracking-wider">
-                  {currentSession.qr_token}
-                </span>
+            <div className="px-5 py-4 rounded-2xl bg-black/50 border border-white/15 backdrop-blur-md shadow-retro-sm space-y-3">
+              <div className="flex items-center justify-between gap-4">
+                <div className="text-left">
+                  <span className="font-mono text-[10px] uppercase font-bold text-slate-400 block tracking-wider">
+                    Kode Presensi 6 Digit
+                  </span>
+                  <span className="font-mono text-2xl sm:text-3xl font-black text-bdc-yellow tracking-[0.3em] tabular-nums">
+                    {currentSession.qr_token}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-2.5">
+                  <div
+                    className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border font-mono text-xs font-bold tabular-nums transition-colors ${
+                      secondsLeft <= 10
+                        ? "bg-rose-500/20 border-rose-400/50 text-rose-300 animate-pulse"
+                        : "bg-bdc-blue/25 border-bdc-blue/50 text-bdc-yellow"
+                    }`}
+                    title="Sisa waktu sebelum kode berubah"
+                  >
+                    <Clock className="w-3.5 h-3.5" />
+                    <span>{String(secondsLeft).padStart(2, "0")}d</span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleRotateToken}
+                    disabled={isRotating}
+                    className="retro-btn p-2 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 transition-all border border-white/20 shadow-retro-sm"
+                    title="Putar Token Sekarang (manual)"
+                  >
+                    <RefreshCw className={`w-4 h-4 ${isRotating ? "animate-spin" : ""}`} />
+                  </button>
+                </div>
               </div>
 
-              <button
-                type="button"
-                onClick={handleRotateToken}
-                disabled={isRotating}
-                className="retro-btn p-2 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 transition-all border border-white/20 shadow-retro-sm"
-                title="Putar Token Sekarang (manual)"
-              >
-                <RefreshCw className={`w-4 h-4 ${isRotating ? "animate-spin" : ""}`} />
-              </button>
+              {/* Animated 1-minute countdown progress bar */}
+              <div className="space-y-1">
+                <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all duration-1000 ease-linear ${
+                      secondsLeft <= 10
+                        ? "bg-gradient-to-r from-amber-400 to-rose-500"
+                        : "bg-gradient-to-r from-bdc-blue to-bdc-yellow"
+                    }`}
+                    style={{
+                      width: `${Math.max(0, Math.min(100, (secondsLeft / ROTATION_INTERVAL_SECONDS) * 100))}%`,
+                    }}
+                  />
+                </div>
+                <p className="text-[10px] font-mono text-slate-400 text-right">
+                  {isRotating ? "Memperbarui kode..." : `Berubah otomatis dalam ${secondsLeft} detik`}
+                </p>
+              </div>
             </div>
 
             <p className="text-xs text-slate-300 font-sans">
@@ -280,7 +345,7 @@ export function SessionPresenter({ session, initialAttendees }: SessionPresenter
                       </span>
                       <span className="text-[10px] font-mono font-bold text-emerald-400 flex items-center gap-1 justify-end">
                         <CheckCircle2 className="w-3 h-3" />
-                        +100 XP
+                        +{att.points_earned ?? 100} XP
                       </span>
                     </div>
                   </div>

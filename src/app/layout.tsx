@@ -25,9 +25,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Business Dev Club (BDC) — Komunitas Teknologi & Sertifikasi UTDI",
+  title: "Business Dev Club (BDC) — Komunitas Business Development & Sertifikasi UTDI",
   description:
-    "Komunitas Mahasiswa Teknologi UTDI Yogyakarta: Belajar Coding, Cybersecurity, UI/UX, dan AI lewat sesi praktik, presensi barcode, dan sertifikasi digital terakreditasi.",
+    "Komunitas Mahasiswa UTDI Yogyakarta: Belajar Business Development, Strategi Bisnis, Riset Pasar, Startup & Pitching, serta Digital Marketing lewat sesi praktik, presensi barcode, dan sertifikasi digital terakreditasi.",
   icons: {
     icon: "/logo.svg",
   },

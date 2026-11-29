@@ -25,6 +25,10 @@ export default async function AttendancePage() {
   const liveSession = bdcStore.getLiveSession();
   const attendances = bdcStore.getAttendancesByUser(user.id);
   const attendedCount = user.total_attendances || attendances.length;
+  const totalAttendanceXp =
+    attendances.length > 0
+      ? attendances.reduce((sum, a) => sum + (a.points_earned ?? 0), 0)
+      : attendedCount * 100;
   const attendanceRate = user.attendance_rate || 0;
   const isEligible = attendanceRate >= 80;
 
@@ -47,7 +51,7 @@ export default async function AttendancePage() {
 
             <p className="text-xs sm:text-sm text-slate-600 max-w-xl leading-relaxed">
               Validasi kehadiran real-time berbasis barcode token proyektor kelas dan sesi virtual Google Meet.
-              Setiap presensi sah mencatat +100 XP ke leaderboard Anda.
+              Presensi tercepat mendapat +100 XP (berkurang 2 XP/menit terlambat, minimal +10 XP).
             </p>
           </div>
 
@@ -120,11 +124,11 @@ export default async function AttendancePage() {
           <div className="mt-3">
             <div className="flex items-baseline gap-1">
               <span className="font-pixel text-3xl font-black text-emerald-700">
-                +{attendedCount * 100}
+                +{totalAttendanceXp}
               </span>
               <span className="font-mono text-xs font-bold text-bdc-gold">XP</span>
             </div>
-            <p className="font-mono text-[11px] text-slate-500 mt-1">+100 XP setiap kehadiran terkonfirmasi</p>
+            <p className="font-mono text-[11px] text-slate-500 mt-1">+10–100 XP sesuai kecepatan presensi</p>
           </div>
         </div>
 
@@ -236,7 +240,7 @@ export default async function AttendancePage() {
               </li>
               <li className="flex items-start gap-2">
                 <span className="w-4 h-4 rounded-full bg-bdc-blue text-white text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">3</span>
-                <span>Setiap presensi sah otomatis mencatat +100 XP ke leaderboard Anda.</span>
+                <span>Presensi sah mencatat +10–100 XP (tercepat 100 XP, berkurang 2 XP/menit terlambat, minimal 10 XP).</span>
               </li>
             </ul>
           </div>

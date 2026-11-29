@@ -286,6 +286,24 @@ export function deriveCompetitionStatus(
   return nowMs >= endMs ? "expired" : "ongoing";
 }
 
+/**
+ * Hitung poin presensi berdasarkan menit keterlambatan dari jadwal mulai sesi:
+ * - Tepat waktu / lebih awal (0 menit): 100 XP
+ * - Berkurang 2 XP setiap 1 menit keterlambatan
+ * - Minimal poin yang diperoleh: 10 XP (setelah >= 45 menit terlambat)
+ */
+export function calculateAttendancePoints(
+  scheduledAt: string,
+  scannedAt: Date = new Date()
+): number {
+  const scheduledMs = new Date(scheduledAt).getTime();
+  if (Number.isNaN(scheduledMs)) {
+    return 100;
+  }
+  const lateMinutes = Math.max(0, Math.floor((scannedAt.getTime() - scheduledMs) / 60000));
+  return Math.max(10, 100 - lateMinutes * 2);
+}
+
 class BdcDataStore {
   /**
    * Mengganti isi cache in-memory dengan data segar dari Supabase.
@@ -777,6 +795,9 @@ class BdcDataStore {
       return { success: false, error: "Anda sudah melakukan presensi pada sesi pertemuan ini." };
     }
 
+    const scannedAt = new Date();
+    const pointsEarned = calculateAttendancePoints(session.scheduled_at, scannedAt);
+
     const newRecord: AttendanceRecord = {
       id: `att-${Date.now()}`,
       session_id: session.id,
@@ -784,16 +805,16 @@ class BdcDataStore {
       user_id: user.id,
       user_name: user.full_name,
       nim_id: user.nim_id,
-      scanned_at: new Date().toISOString(),
+      scanned_at: scannedAt.toISOString(),
       method,
-      points_earned: 100,
+      points_earned: pointsEarned,
     };
 
     this.attendances.unshift(newRecord);
 
     // Update user attendance stats & XP
     const newTotalAttend = (user.total_attendances || 0) + 1;
-    const newPoints = (user.points || 0) + 100;
+    const newPoints = (user.points || 0) + pointsEarned;
     const totalSessions = Math.max(8, user.total_sessions || 8);
     const newRate = Math.min(100, Math.round((newTotalAttend / totalSessions) * 1000) / 10);
 
@@ -803,7 +824,7 @@ class BdcDataStore {
       attendance_rate: newRate,
     });
 
-    return { success: true, record: newRecord, pointsEarned: 100 };
+    return { success: true, record: newRecord, pointsEarned };
   }
 
   // 3. ASSIGNMENTS

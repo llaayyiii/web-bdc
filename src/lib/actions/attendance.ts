@@ -92,7 +92,7 @@ export async function scanAttendanceAction(
 
   return {
     success: true,
-    message: `Presensi berhasil diverifikasi! +${result.record?.points_earned || 100} XP ditambahkan ke profil Anda.`,
+    message: `Presensi berhasil diverifikasi! +${result.record?.points_earned ?? 10} XP ditambahkan ke profil Anda.`,
     record: result.record,
     pointsEarned: result.record?.points_earned,
     newAttendanceRate: updatedProfile?.attendance_rate,

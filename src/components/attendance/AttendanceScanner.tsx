@@ -307,7 +307,7 @@ export function AttendanceScanner() {
                 type="text"
                 value={tokenInput}
                 onChange={(e) => setTokenInput(e.target.value)}
-                placeholder="Contoh: BDC-994"
+                placeholder="Contoh: 482910 (6 digit angka)"
                 className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-bdc-midnight focus:shadow-retro-sm text-xs font-mono uppercase tracking-wider bg-white transition-all"
               />
             </div>
@@ -324,7 +324,7 @@ export function AttendanceScanner() {
               ) : (
                 <>
                   <CheckCircle2 className="w-4 h-4 text-bdc-yellow" />
-                  <span>Kirim Token (+100 XP)</span>
+                  <span>Kirim Token (+10–100 XP)</span>
                 </>
               )}
             </button>
