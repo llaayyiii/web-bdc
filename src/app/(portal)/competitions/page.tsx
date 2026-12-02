@@ -1,6 +1,7 @@
 import { hydrateFromDb } from "@/lib/data/db";
 import { bdcStore, deriveCompetitionStatus } from "@/lib/data/store";
 import { BdcDots } from "@/components/ui/BdcDots";
+import { CompetitionThumbnail } from "@/components/competitions/CompetitionThumbnail";
 import { Competition } from "@/lib/types/database";
 import {
   Trophy,
@@ -35,20 +36,7 @@ function CompetitionCard({ competition }: { competition: Competition }) {
       }`}
     >
       {/* Gambar preview lomba */}
-      {competition.image_url ? (
-        <div className="h-36 bg-slate-100 overflow-hidden border-b border-slate-200">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={competition.image_url}
-            alt={competition.title}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-          />
-        </div>
-      ) : (
-        <div className="h-36 bg-bdc-navy flex items-center justify-center border-b border-bdc-midnight">
-          <Trophy className="w-12 h-12 text-bdc-yellow" />
-        </div>
-      )}
+      <CompetitionThumbnail imageUrl={competition.image_url} title={competition.title} />
 
       <div className="p-5 space-y-3 flex-1 flex flex-col">
         {/* Status & batas waktu */}

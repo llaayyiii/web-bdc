@@ -6,6 +6,7 @@ import { hydrateFromDb } from "@/lib/data/db";
 import { Competition } from "@/lib/types/database";
 import { BdcDots } from "@/components/ui/BdcDots";
 import { SmartNavbar } from "@/components/layout/SmartNavbar";
+import { CompetitionThumbnail } from "@/components/competitions/CompetitionThumbnail";
 import {
   ArrowRight,
   ShieldCheck,
@@ -39,21 +40,8 @@ function CompetitionCard({ competition }: { competition: Competition }) {
     : null;
 
   return (
-    <div className="bg-[#fffefa] rounded-2xl border border-[#d9dfd7] shadow-[inset_0_4px_0_#F7B500] overflow-hidden flex flex-col group">
-      {competition.image_url ? (
-        <div className="h-36 bg-slate-100 overflow-hidden border-b border-slate-200">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={competition.image_url}
-            alt={competition.title}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-          />
-        </div>
-      ) : (
-        <div className="h-36 bg-bdc-navy flex items-center justify-center border-b border-bdc-midnight">
-          <Trophy className="w-12 h-12 text-bdc-yellow" />
-        </div>
-      )}
+    <div className="bg-[#fffefa] rounded-2xl border border-[#d9dfd7] border-t-4 border-t-[#F7B500] overflow-hidden flex flex-col group">
+      <CompetitionThumbnail imageUrl={competition.image_url} title={competition.title} />
 
       <div className="p-5 space-y-3 flex-1 flex flex-col">
         <div className="flex items-center justify-between gap-2">
