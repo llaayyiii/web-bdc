@@ -152,6 +152,7 @@ export interface MeetSession {
   scheduled_at: string;
   expires_at: string;
   status: "scheduled" | "live" | "completed";
+  reminder_sent_at?: string | null;
 }
 
 // 2. ATTENDANCE RECORD (Catatan Presensi Barcode)
