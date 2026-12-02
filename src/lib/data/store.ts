@@ -882,6 +882,14 @@ class BdcDataStore {
     return newCompetition;
   }
 
+  updateCompetition(id: string, updates: Partial<Omit<Competition, "id" | "created_at">>) {
+    const index = this.competitions.findIndex((c) => c.id === id);
+    if (index === -1) return null;
+    const updated: Competition = { ...this.competitions[index], ...updates };
+    this.competitions[index] = updated;
+    return updated;
+  }
+
   deleteCompetition(id: string) {
     const index = this.competitions.findIndex((c) => c.id === id);
     if (index === -1) return false;

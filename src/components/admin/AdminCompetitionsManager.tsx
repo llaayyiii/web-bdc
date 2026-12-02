@@ -12,13 +12,17 @@ import {
   FileDown,
   UploadCloud,
   X,
+  Pencil,
+  ImagePlus,
 } from "lucide-react";
 import { Competition } from "@/lib/types/database";
 import {
   adminCreateCompetitionAction,
+  adminUpdateCompetitionAction,
   adminDeleteCompetitionAction,
   fetchLinkMetadataAction,
   createGuidebookUploadAction,
+  createPosterUploadAction,
   removeGuidebookFileAction,
 } from "@/lib/actions/competitions";
 import { createClient } from "@/lib/supabase/client";
@@ -26,6 +30,25 @@ import { BdcDots } from "@/components/ui/BdcDots";
 
 const GUIDEBOOK_EXTENSIONS = ["pdf", "doc", "docx", "ppt", "pptx", "txt", "zip"];
 const GUIDEBOOK_MAX_BYTES = 10 * 1024 * 1024; // 10 MB
+const POSTER_EXTENSIONS = ["jpg", "jpeg", "png", "webp"];
+const POSTER_MAX_BYTES = 5 * 1024 * 1024; // 5 MB
+
+function toWibDatetimeLocal(iso?: string | null): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return "";
+  const parts = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(d);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value || "00";
+  return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
+}
 
 interface UploadedGuidebook {
   name: string;
@@ -56,6 +79,7 @@ export function AdminCompetitionsManager({ initialCompetitions }: AdminCompetiti
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [result, setResult] = useState<{ success: boolean; message: string } | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   // Form State
   const [url, setUrl] = useState("");
@@ -64,18 +88,24 @@ export function AdminCompetitionsManager({ initialCompetitions }: AdminCompetiti
   const [imageUrl, setImageUrl] = useState("");
   const [deadline, setDeadline] = useState("");
   const [guidebook, setGuidebook] = useState<UploadedGuidebook | null>(null);
+  const [pendingGuidebookPath, setPendingGuidebookPath] = useState<string | null>(null);
   const [fileNotice, setFileNotice] = useState<{ success: boolean; message: string } | null>(null);
+  const [posterNotice, setPosterNotice] = useState<{ success: boolean; message: string } | null>(null);
   const [isFetchingMeta, setIsFetchingMeta] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [isUploadingPoster, setIsUploadingPoster] = useState(false);
 
   const resetForm = () => {
+    setEditingId(null);
     setUrl("");
     setTitle("");
     setDescription("");
     setImageUrl("");
     setDeadline("");
     setGuidebook(null);
+    setPendingGuidebookPath(null);
     setFileNotice(null);
+    setPosterNotice(null);
   };
 
   // 1) Ambil nama, deskripsi & gambar otomatis dari tautan (pratinjau share link)
@@ -125,10 +155,10 @@ export function AdminCompetitionsManager({ initialCompetitions }: AdminCompetiti
       return;
     }
 
-    // Bersihkan unggahan lama bila file diganti
-    if (guidebook) {
-      await removeGuidebookFileAction(guidebook.path);
-      setGuidebook(null);
+    // Bersihkan unggahan baru yang belum disimpan bila file diganti
+    if (pendingGuidebookPath) {
+      await removeGuidebookFileAction(pendingGuidebookPath);
+      setPendingGuidebookPath(null);
     }
 
     setIsUploading(true);
@@ -155,6 +185,7 @@ export function AdminCompetitionsManager({ initialCompetitions }: AdminCompetiti
       }
 
       setGuidebook({ name: file.name, path: signed.path });
+      setPendingGuidebookPath(signed.path);
       setFileNotice({ success: true, message: `Guidebook "${file.name}" siap diunggah.` });
     } catch (err) {
       console.error(err);
@@ -165,38 +196,130 @@ export function AdminCompetitionsManager({ initialCompetitions }: AdminCompetiti
     }
   };
 
+  const handlePosterSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const ext = file.name.split(".").pop()?.toLowerCase() || "";
+    if (!POSTER_EXTENSIONS.includes(ext)) {
+      setPosterNotice({
+        success: false,
+        message: `Format poster harus: ${POSTER_EXTENSIONS.join(", ")}.`,
+      });
+      e.target.value = "";
+      return;
+    }
+    if (file.size > POSTER_MAX_BYTES) {
+      setPosterNotice({ success: false, message: "Ukuran poster maksimal 5 MB." });
+      e.target.value = "";
+      return;
+    }
+
+    setIsUploadingPoster(true);
+    setPosterNotice(null);
+    try {
+      const signed = await createPosterUploadAction(file.name);
+      if (!signed.success || !signed.path || !signed.token || !signed.publicUrl) {
+        setPosterNotice({ success: false, message: signed.message });
+        e.target.value = "";
+        return;
+      }
+
+      const supabase = createClient();
+      const { error } = await supabase.storage
+        .from("guidebooks")
+        .uploadToSignedUrl(signed.path, signed.token, file, {
+          contentType: file.type || "image/jpeg",
+        });
+
+      if (error) {
+        setPosterNotice({ success: false, message: `Gagal mengunggah poster: ${error.message}` });
+        e.target.value = "";
+        return;
+      }
+
+      setImageUrl(signed.publicUrl);
+      setPosterNotice({ success: true, message: `Poster "${file.name}" berhasil diunggah.` });
+    } catch (err) {
+      console.error(err);
+      setPosterNotice({ success: false, message: "Terjadi kesalahan jaringan saat mengunggah poster." });
+    } finally {
+      e.target.value = "";
+      setIsUploadingPoster(false);
+    }
+  };
+
   const handleRemoveGuidebook = async () => {
     if (!guidebook) return;
-    await removeGuidebookFileAction(guidebook.path);
+    if (pendingGuidebookPath === guidebook.path) {
+      await removeGuidebookFileAction(pendingGuidebookPath);
+      setPendingGuidebookPath(null);
+    }
     setGuidebook(null);
     setFileNotice(null);
   };
 
-  // 3) Terbitkan info lomba
+  const handleStartEdit = (c: Competition) => {
+    setEditingId(c.id);
+    setUrl(c.url);
+    setTitle(c.title);
+    setDescription(c.description || "");
+    setImageUrl(c.image_url || "");
+    setDeadline(toWibDatetimeLocal(c.expires_at));
+    setGuidebook(
+      c.guidebook_path ? { name: c.guidebook_name || "Guidebook", path: c.guidebook_path } : null
+    );
+    setPendingGuidebookPath(null);
+    setFileNotice(null);
+    setPosterNotice(null);
+    setResult(null);
+    setDeletingId(null);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleCancelEdit = async () => {
+    if (pendingGuidebookPath) {
+      await removeGuidebookFileAction(pendingGuidebookPath);
+    }
+    resetForm();
+    setResult(null);
+  };
+
+  // 3) Terbitkan atau perbarui info lomba
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
     setResult(null);
 
+    const payload = {
+      title,
+      description,
+      url,
+      image_url: imageUrl.trim() || null,
+      guidebook_name: guidebook?.name || null,
+      guidebook_path: guidebook?.path || null,
+      expires_at: deadline ? new Date(deadline).toISOString() : null,
+    };
+
     try {
-      const res = await adminCreateCompetitionAction({
-        title,
-        description,
-        url,
-        image_url: imageUrl.trim() || null,
-        guidebook_name: guidebook?.name || null,
-        guidebook_path: guidebook?.path || null,
-        expires_at: deadline ? new Date(deadline).toISOString() : null,
-      });
+      const res = editingId
+        ? await adminUpdateCompetitionAction(editingId, payload)
+        : await adminCreateCompetitionAction(payload);
 
       setResult({ success: res.success, message: res.message });
       if (res.success && res.competition) {
-        setCompetitions((prev) => [res.competition!, ...prev]);
+        if (editingId) {
+          setCompetitions((prev) =>
+            prev.map((item) => (item.id === editingId ? res.competition! : item))
+          );
+        } else {
+          setCompetitions((prev) => [res.competition!, ...prev]);
+        }
         resetForm();
       }
     } catch (err) {
       console.error(err);
-      setResult({ success: false, message: "Terjadi kesalahan jaringan saat menerbitkan lomba." });
+      setResult({ success: false, message: "Terjadi kesalahan jaringan saat menyimpan lomba." });
     } finally {
       setIsSubmitting(false);
     }
@@ -236,16 +359,27 @@ export function AdminCompetitionsManager({ initialCompetitions }: AdminCompetiti
         <div className="flex items-center justify-between pb-4 mb-5 border-b border-[#d9dfd7]">
           <div>
             <span className="font-mono text-[10px] uppercase font-bold text-bdc-blue tracking-wider block">
-              [ PENERBITAN INFO LOMBA &amp; EVENT ]
+              {editingId ? "[ EDIT INFO LOMBA & EVENT ]" : "[ PENERBITAN INFO LOMBA & EVENT ]"}
             </span>
             <div className="flex items-center gap-2 mt-0.5">
               <h3 className="font-space text-base sm:text-lg font-bold text-bdc-midnight">
-                Terbitkan Info Lomba Baru untuk Mahasiswa
+                {editingId ? "Perbarui Info Lomba Terbit" : "Terbitkan Info Lomba Baru untuk Mahasiswa"}
               </h3>
               <BdcDots size="sm" />
             </div>
           </div>
-          <Megaphone className="w-6 h-6 text-bdc-yellow shrink-0 hidden sm:block" />
+          {editingId ? (
+            <button
+              type="button"
+              onClick={handleCancelEdit}
+              className="retro-btn px-3 py-1.5 rounded-xl bg-[#fffefa] border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs font-bold flex items-center gap-1"
+            >
+              <X className="w-3.5 h-3.5" />
+              <span>Batal Edit</span>
+            </button>
+          ) : (
+            <Megaphone className="w-6 h-6 text-bdc-yellow shrink-0 hidden sm:block" />
+          )}
         </div>
 
         <form onSubmit={handleCreate} className="space-y-4 text-xs">
@@ -320,25 +454,49 @@ export function AdminCompetitionsManager({ initialCompetitions }: AdminCompetiti
 
             <div>
               <label className="block font-space font-bold text-slate-800 mb-1">
-                Gambar Preview (Opsional)
+                Poster / Gambar Preview (Opsional, disarankan 4:5)
               </label>
               <div className="flex items-center gap-2">
                 <input
                   type="url"
                   value={imageUrl}
                   onChange={(e) => setImageUrl(e.target.value)}
-                  placeholder="https://... (terisi otomatis dari tautan)"
+                  placeholder="https://... atau upload poster"
                   className={`${inputClass} font-mono`}
                 />
+                <label className="retro-btn shrink-0 inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-[#fffefa] border border-bdc-midnight font-bold cursor-pointer transition-all shadow-retro-sm text-xs hover:bg-[#fff8e6]">
+                  {isUploadingPoster ? (
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin text-bdc-blue" />
+                  ) : (
+                    <ImagePlus className="w-3.5 h-3.5 text-bdc-blue" />
+                  )}
+                  <span>{isUploadingPoster ? "Unggah..." : "Upload"}</span>
+                  <input
+                    type="file"
+                    className="hidden"
+                    accept=".jpg,.jpeg,.png,.webp"
+                    onChange={handlePosterSelect}
+                    disabled={isUploadingPoster}
+                  />
+                </label>
                 {imageUrl && (
                   /* eslint-disable-next-line @next/next/no-img-element */
                   <img
                     src={imageUrl}
                     alt="Pratinjau"
-                    className="w-11 h-11 rounded-lg border border-slate-300 object-cover shrink-0"
+                    className="w-10 aspect-[4/5] rounded-lg border border-slate-300 bg-slate-950 object-contain shrink-0"
                   />
                 )}
               </div>
+              {posterNotice && (
+                <p
+                  className={`text-[10px] mt-1 font-mono ${
+                    posterNotice.success ? "text-emerald-600" : "text-red-600"
+                  }`}
+                >
+                  {posterNotice.message}
+                </p>
+              )}
             </div>
 
             <div className="sm:col-span-2">
@@ -418,24 +576,33 @@ export function AdminCompetitionsManager({ initialCompetitions }: AdminCompetiti
             </div>
           )}
 
-          <div className="pt-1">
+          <div className="pt-1 flex flex-wrap items-center gap-2">
             <button
               type="submit"
-              disabled={isSubmitting || isUploading}
+              disabled={isSubmitting || isUploading || isUploadingPoster}
               className="retro-btn px-5 py-2.5 rounded-xl bg-bdc-navy hover:bg-bdc-midnight text-white font-bold transition-all disabled:opacity-50 flex items-center gap-1.5 shadow-retro-sm border border-bdc-midnight text-xs"
             >
               {isSubmitting ? (
                 <>
                   <RefreshCw className="w-4 h-4 animate-spin text-bdc-yellow" />
-                  <span>Menerbitkan...</span>
+                  <span>{editingId ? "Menyimpan..." : "Menerbitkan..."}</span>
                 </>
               ) : (
                 <>
                   <Megaphone className="w-4 h-4 text-bdc-yellow" />
-                  <span>Terbitkan Lomba</span>
+                  <span>{editingId ? "Simpan Perubahan" : "Terbitkan Lomba"}</span>
                 </>
               )}
             </button>
+            {editingId && (
+              <button
+                type="button"
+                onClick={handleCancelEdit}
+                className="retro-btn px-4 py-2.5 rounded-xl bg-[#fffefa] border border-slate-300 text-slate-700 hover:bg-slate-100 font-bold text-xs"
+              >
+                Batal
+              </button>
+            )}
           </div>
         </form>
       </div>
@@ -539,18 +706,28 @@ export function AdminCompetitionsManager({ initialCompetitions }: AdminCompetiti
                         )}
                       </td>
                       <td className="py-3.5 px-4 text-right">
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(c)}
-                          className={`retro-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all shadow-retro-sm border ${
-                            deletingId === c.id
-                              ? "bg-red-600 text-white border-red-700"
-                              : "bg-[#fffefa] text-red-600 border-red-300 hover:bg-red-50"
-                          }`}
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          <span>{deletingId === c.id ? "Klik lagi untuk hapus" : "Hapus"}</span>
-                        </button>
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleStartEdit(c)}
+                            className="retro-btn inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-all shadow-retro-sm border bg-[#fffefa] text-bdc-midnight border-slate-300 hover:bg-[#fff8e6]"
+                          >
+                            <Pencil className="w-3.5 h-3.5 text-bdc-blue" />
+                            <span>Edit</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(c)}
+                            className={`retro-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all shadow-retro-sm border ${
+                              deletingId === c.id
+                                ? "bg-red-600 text-white border-red-700"
+                                : "bg-[#fffefa] text-red-600 border-red-300 hover:bg-red-50"
+                            }`}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>{deletingId === c.id ? "Klik lagi untuk hapus" : "Hapus"}</span>
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );

@@ -40,9 +40,9 @@ async function requireAdmin() {
   return user;
 }
 
-/** Ekstensi file guidebook yang diizinkan diunggah. */
+/** Ekstensi file guidebook & poster yang diizinkan diunggah. */
 const GUIDEBOOK_EXTENSIONS = ["pdf", "doc", "docx", "ppt", "pptx", "txt", "zip"];
-const GUIDEBOOK_MAX_BYTES = 10 * 1024 * 1024; // 10 MB
+const POSTER_EXTENSIONS = ["jpg", "jpeg", "png", "webp"];
 
 function validateUrl(raw: string): string | null {
   const clean = (raw || "").trim();
@@ -66,11 +66,7 @@ export async function adminGetAllCompetitionsAction(): Promise<Competition[]> {
   return bdcStore.getCompetitions();
 }
 
-/**
- * Menerbitkan info lomba / event baru ke portal mahasiswa.
- * Menyimpan ke store lalu meng-upsert ke tabel `competitions`.
- */
-export async function adminCreateCompetitionAction(input: {
+interface CompetitionPayloadInput {
   title: string;
   description: string;
   url: string;
@@ -78,48 +74,72 @@ export async function adminCreateCompetitionAction(input: {
   guidebook_name?: string | null;
   guidebook_path?: string | null;
   expires_at?: string | null;
-}): Promise<CompetitionResult> {
-  await requireAdmin();
+}
 
+function validateCompetitionInput(input: CompetitionPayloadInput): {
+  error?: string;
+  data?: {
+    title: string;
+    description: string;
+    url: string;
+    image_url: string | null;
+    guidebook_name: string | null;
+    guidebook_path: string | null;
+    expires_at: string | null;
+  };
+} {
   const title = (input.title || "").trim();
-  if (!title) {
-    return { success: false, message: "Nama lomba / event wajib diisi." };
-  }
+  if (!title) return { error: "Nama lomba / event wajib diisi." };
 
   const urlError = validateUrl(input.url);
-  if (urlError) {
-    return { success: false, message: urlError };
-  }
+  if (urlError) return { error: urlError };
 
   let expiresAt: string | null = null;
   if ((input.expires_at || "").trim()) {
     const parsed = new Date(input.expires_at!);
     if (isNaN(parsed.getTime())) {
-      return { success: false, message: "Tanggal batas waktu tidak valid." };
+      return { error: "Tanggal batas waktu tidak valid." };
     }
     expiresAt = parsed.toISOString();
   }
 
-  // Validasi file guidebook bila diunggah (path sudah dibuat lewat signed upload)
   if (input.guidebook_path) {
     const ext = input.guidebook_path.split(".").pop()?.toLowerCase() || "";
     if (!GUIDEBOOK_EXTENSIONS.includes(ext)) {
       return {
-        success: false,
-        message: `Format guidebook tidak didukung. Gunakan: ${GUIDEBOOK_EXTENSIONS.join(", ")}.`,
+        error: `Format guidebook tidak didukung. Gunakan: ${GUIDEBOOK_EXTENSIONS.join(", ")}.`,
       };
     }
   }
 
-  const newCompetition = bdcStore.createCompetition({
-    title,
-    description: (input.description || "").trim(),
-    url: input.url.trim(),
-    image_url: (input.image_url || "").trim() || null,
-    guidebook_name: (input.guidebook_name || "").trim() || null,
-    guidebook_path: (input.guidebook_path || "").trim() || null,
-    expires_at: expiresAt,
-  });
+  return {
+    data: {
+      title,
+      description: (input.description || "").trim(),
+      url: input.url.trim(),
+      image_url: (input.image_url || "").trim() || null,
+      guidebook_name: (input.guidebook_name || "").trim() || null,
+      guidebook_path: (input.guidebook_path || "").trim() || null,
+      expires_at: expiresAt,
+    },
+  };
+}
+
+/**
+ * Menerbitkan info lomba / event baru ke portal mahasiswa.
+ * Menyimpan ke store lalu meng-upsert ke tabel `competitions`.
+ */
+export async function adminCreateCompetitionAction(
+  input: CompetitionPayloadInput
+): Promise<CompetitionResult> {
+  await requireAdmin();
+
+  const validated = validateCompetitionInput(input);
+  if (validated.error || !validated.data) {
+    return { success: false, message: validated.error || "Input tidak valid." };
+  }
+
+  const newCompetition = bdcStore.createCompetition(validated.data);
 
   const supabaseAdmin = createAdminClient();
   if (supabaseAdmin) {
@@ -143,14 +163,72 @@ export async function adminCreateCompetitionAction(input: {
     }
   }
 
+  revalidatePath("/");
   revalidatePath("/admin/competitions");
   revalidatePath("/competitions");
   revalidatePath("/dashboard");
 
   return {
     success: true,
-    message: `Info lomba "${title}" berhasil diterbitkan ke portal.`,
+    message: `Info lomba "${validated.data.title}" berhasil diterbitkan ke portal.`,
     competition: newCompetition,
+  };
+}
+
+/**
+ * Memperbarui info lomba / event yang sudah terbit berdasarkan ID.
+ */
+export async function adminUpdateCompetitionAction(
+  id: string,
+  input: CompetitionPayloadInput
+): Promise<CompetitionResult> {
+  await requireAdmin();
+
+  const existing = bdcStore.getCompetitionById(id);
+  if (!existing) {
+    return { success: false, message: "Info lomba tidak ditemukan." };
+  }
+
+  const validated = validateCompetitionInput(input);
+  if (validated.error || !validated.data) {
+    return { success: false, message: validated.error || "Input tidak valid." };
+  }
+
+  const supabaseAdmin = createAdminClient();
+  if (supabaseAdmin) {
+    const { error } = await supabaseAdmin
+      .from("competitions")
+      .update(validated.data)
+      .eq("id", id);
+
+    if (error) {
+      console.warn("Pembaruan lomba di Supabase:", error.message);
+      return {
+        success: false,
+        message: `Gagal memperbarui database: ${error.message}`,
+      };
+    }
+
+    if (existing.guidebook_path && existing.guidebook_path !== validated.data.guidebook_path) {
+      try {
+        await supabaseAdmin.storage.from("guidebooks").remove([existing.guidebook_path]);
+      } catch (err) {
+        console.warn("Gagal menghapus guidebook lama:", err);
+      }
+    }
+  }
+
+  const updated = bdcStore.updateCompetition(id, validated.data);
+
+  revalidatePath("/");
+  revalidatePath("/admin/competitions");
+  revalidatePath("/competitions");
+  revalidatePath("/dashboard");
+
+  return {
+    success: true,
+    message: `Info lomba "${validated.data.title}" berhasil diperbarui.`,
+    competition: updated || undefined,
   };
 }
 
@@ -185,6 +263,7 @@ export async function adminDeleteCompetitionAction(id: string): Promise<Competit
 
   bdcStore.deleteCompetition(id);
 
+  revalidatePath("/");
   revalidatePath("/admin/competitions");
   revalidatePath("/competitions");
   revalidatePath("/dashboard");
@@ -270,22 +349,19 @@ export async function fetchLinkMetadataAction(url: string): Promise<LinkMetadata
   }
 }
 
-/**
- * Membuat signed upload URL untuk file guidebook. File diunggah langsung
- * dari browser ke Supabase Storage (melewati batas payload 4.5MB Vercel);
- * server hanya menerima metadata nama file.
- */
-export async function createGuidebookUploadAction(
-  filename: string
+async function createStorageUpload(
+  filename: string,
+  allowedExts: string[],
+  prefix: string
 ): Promise<SignedUploadResult> {
   await requireAdmin();
 
   const cleanName = (filename || "").trim().replace(/[/\\]/g, "_");
   const ext = cleanName.split(".").pop()?.toLowerCase() || "";
-  if (!GUIDEBOOK_EXTENSIONS.includes(ext)) {
+  if (!allowedExts.includes(ext)) {
     return {
       success: false,
-      message: `Format file tidak didukung. Gunakan: ${GUIDEBOOK_EXTENSIONS.join(", ")}.`,
+      message: `Format file tidak didukung. Gunakan: ${allowedExts.join(", ")}.`,
     };
   }
 
@@ -294,7 +370,7 @@ export async function createGuidebookUploadAction(
     return { success: false, message: "Storage tidak terkonfigurasi." };
   }
 
-  const path = `comp-${Date.now()}-${cleanName.replace(/[^a-zA-Z0-9._-]/g, "-")}`;
+  const path = `${prefix}-${Date.now()}-${cleanName.replace(/[^a-zA-Z0-9._-]/g, "-")}`;
   const { data, error } = await supabaseAdmin.storage.from("guidebooks").createSignedUploadUrl(path);
   if (error || !data?.token) {
     return { success: false, message: `Gagal menyiapkan unggahan: ${error?.message || "tidak diketahui"}` };
@@ -309,6 +385,26 @@ export async function createGuidebookUploadAction(
     token: data.token,
     publicUrl: pub.publicUrl,
   };
+}
+
+/**
+ * Membuat signed upload URL untuk file guidebook. File diunggah langsung
+ * dari browser ke Supabase Storage (melewati batas payload 4.5MB Vercel);
+ * server hanya menerima metadata nama file.
+ */
+export async function createGuidebookUploadAction(
+  filename: string
+): Promise<SignedUploadResult> {
+  return createStorageUpload(filename, GUIDEBOOK_EXTENSIONS, "comp");
+}
+
+/**
+ * Membuat signed upload URL untuk gambar poster lomba (jpg/jpeg/png/webp).
+ */
+export async function createPosterUploadAction(
+  filename: string
+): Promise<SignedUploadResult> {
+  return createStorageUpload(filename, POSTER_EXTENSIONS, "poster");
 }
 
 /** Membersihkan file guidebook yang diunggah tapi batal dipakai. */
