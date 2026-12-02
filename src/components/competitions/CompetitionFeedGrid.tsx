@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { CalendarDays, ExternalLink, FileDown, Trophy, X } from "lucide-react";
 import type { Competition } from "@/lib/types/database";
 
@@ -155,15 +156,17 @@ export function CompetitionFeedGrid({
         })}
       </div>
 
-      {/* Modal Detail ala Instagram */}
-      {selected && (
-        <div
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6"
-          onClick={() => setSelected(null)}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="competition-modal-title"
-        >
+      {/* Modal Detail ala Instagram — dirender via Portal di document.body agar selalu di atas navbar */}
+      {selected &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[9999] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6"
+            onClick={() => setSelected(null)}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="competition-modal-title"
+          >
           <div
             className="relative w-full max-w-4xl max-h-[90vh] bg-[#fffefa] rounded-2xl overflow-hidden shadow-2xl border border-slate-200 flex flex-col md:flex-row"
             onClick={(e) => e.stopPropagation()}
@@ -282,8 +285,9 @@ export function CompetitionFeedGrid({
               </div>
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
     </>
   );
 }
