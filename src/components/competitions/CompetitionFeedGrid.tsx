@@ -15,6 +15,40 @@ function guidebookUrl(path: string) {
   return `${base}/storage/v1/object/public/guidebooks/${encodeURIComponent(path)}`;
 }
 
+function decodeHtmlEntities(value: string): string {
+  return value
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(parseInt(dec, 10)))
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#0?39;|&apos;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&nbsp;/g, " ");
+}
+
+function renderFormattedText(raw: string) {
+  const text = decodeHtmlEntities(raw);
+  const urlRegex = /(https?:\/\/[^\s<>"']+)/g;
+  const parts = text.split(urlRegex);
+  return parts.map((part, idx) => {
+    if (/^https?:\/\//.test(part)) {
+      return (
+        <a
+          key={idx}
+          href={part}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-bdc-blue hover:text-bdc-navy underline break-all"
+        >
+          {part}
+        </a>
+      );
+    }
+    return <span key={idx}>{part}</span>;
+  });
+}
+
 function formatDeadlineWib(deadline?: string | null): string | null {
   if (!deadline) return null;
   return (
@@ -131,18 +165,27 @@ export function CompetitionFeedGrid({
           aria-labelledby="competition-modal-title"
         >
           <div
-            className="relative w-full max-w-5xl max-h-[92vh] bg-[#fffefa] rounded-2xl overflow-hidden shadow-2xl border border-slate-200 grid grid-cols-1 md:grid-cols-[minmax(0,1.15fr)_minmax(320px,0.85fr)]"
+            className="relative w-full max-w-4xl max-h-[90vh] bg-[#fffefa] rounded-2xl overflow-hidden shadow-2xl border border-slate-200 flex flex-col md:flex-row"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Kiri: Poster / Gambar penuh */}
-            <div className="bg-slate-950 flex items-center justify-center relative max-h-[48vh] md:max-h-[92vh] min-h-[240px] md:min-h-[520px] overflow-hidden">
+            {/* Kiri: Poster 4:5 pas tanpa bar hitam samping */}
+            <div className="relative bg-slate-950 w-full md:w-[420px] lg:w-[460px] shrink-0 aspect-[4/5] max-h-[45vh] md:max-h-[90vh] flex items-center justify-center overflow-hidden">
               {selected.image_url ? (
-                /* eslint-disable-next-line @next/next/no-img-element */
-                <img
-                  src={selected.image_url}
-                  alt={selected.title}
-                  className="w-full h-full max-h-[48vh] md:max-h-[92vh] object-contain"
-                />
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={selected.image_url}
+                    alt=""
+                    aria-hidden="true"
+                    className="absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-40 pointer-events-none"
+                  />
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={selected.image_url}
+                    alt={selected.title}
+                    className="relative z-10 w-full h-full object-contain"
+                  />
+                </>
               ) : (
                 <div className="flex flex-col items-center justify-center p-8 text-center gap-3">
                   <Trophy className="w-16 h-16 text-bdc-yellow" />
@@ -154,9 +197,9 @@ export function CompetitionFeedGrid({
             </div>
 
             {/* Kanan: Header akun + Caption panjang + Tombol Aksi */}
-            <div className="flex flex-col max-h-[44vh] md:max-h-[92vh] bg-[#fffefa] border-t md:border-t-0 md:border-l border-slate-200">
+            <div className="flex-1 min-w-0 min-h-0 flex flex-col max-h-[45vh] md:max-h-[90vh] bg-[#fffefa] border-t md:border-t-0 md:border-l border-slate-200">
               {/* Header */}
-              <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
+              <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0 bg-[#fffefa]">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div className="w-8 h-8 rounded-full bg-bdc-navy text-bdc-yellow font-pixel font-black text-[11px] flex items-center justify-center shrink-0">
                     BDC
@@ -196,17 +239,17 @@ export function CompetitionFeedGrid({
               </div>
 
               {/* Caption */}
-              <div className="p-4 sm:p-5 overflow-y-auto flex-1 space-y-3">
+              <div className="p-4 sm:p-5 overflow-y-auto flex-1 min-h-0 space-y-3 bg-[#fffefa]">
                 <h3
                   id="competition-modal-title"
                   className="font-space text-base font-bold text-bdc-midnight leading-snug"
                 >
-                  {selected.title}
+                  {decodeHtmlEntities(selected.title)}
                 </h3>
                 {selected.description ? (
-                  <p className="text-xs sm:text-sm text-slate-700 whitespace-pre-line leading-relaxed">
-                    {selected.description}
-                  </p>
+                  <div className="text-xs sm:text-[13px] text-slate-700 whitespace-pre-line leading-relaxed">
+                    {renderFormattedText(selected.description)}
+                  </div>
                 ) : (
                   <p className="text-xs text-slate-400 italic">
                     Belum ada deskripsi tambahan. Klik Buka Lomba untuk melihat detail resmi.
@@ -215,7 +258,7 @@ export function CompetitionFeedGrid({
               </div>
 
               {/* Action bar */}
-              <div className="px-4 py-3 border-t border-slate-200 bg-slate-50/80 flex flex-wrap items-center gap-2 shrink-0">
+              <div className="px-4 py-3 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center gap-2 shrink-0">
                 <a
                   href={selected.url}
                   target="_blank"
