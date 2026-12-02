@@ -12,80 +12,90 @@ interface LandingGsapWrapperProps {
 }
 
 /**
- * Orkestrasi animasi GSAP untuk landing page (Hero timeline, parallax latar,
- * scroll-triggered stagger cards, dan counter angka) dengan cleanup otomatis
- * via useGSAP serta dukungan prefers-reduced-motion.
+ * Orkestrasi animasi GSAP 120fps untuk landing page:
+ * - GPU-accelerated transforms (`force3D: true`, `willChange`)
+ * - Menonaktifkan CSS transition selama tween agar tidak bentrok frame-by-frame
+ * - Menghormati `prefers-reduced-motion`
  */
 export function LandingGsapWrapper({ children }: LandingGsapWrapperProps) {
   const rootRef = useRef<HTMLDivElement>(null);
 
   useGSAP(
     () => {
+      gsap.config({ force3D: true });
       const mm = gsap.matchMedia();
 
       mm.add("(prefers-reduced-motion: no-preference)", () => {
-        // 1. Hero Entrance Timeline
+        const cleanProps = "transform,opacity,transition,willChange";
+
+        // 1. Hero Entrance Timeline (120fps GPU-composited)
         const heroTl = gsap.timeline({
-          defaults: { ease: "power3.out", clearProps: "transform,opacity" },
+          defaults: {
+            ease: "expo.out",
+            force3D: true,
+            transition: "none",
+            willChange: "transform, opacity",
+            clearProps: cleanProps,
+          },
         });
 
         heroTl
           .from('[data-gsap="hero-bg"]', {
-            scale: 1.07,
-            opacity: 0.7,
-            duration: 1.2,
+            scale: 1.05,
+            duration: 1.1,
             ease: "power2.out",
           })
           .from(
             '[data-gsap="hero-badge"]',
-            { y: 16, opacity: 0, duration: 0.45 },
-            0.05
+            { y: 14, opacity: 0, duration: 0.55 },
+            0.04
           )
           .from(
             '[data-gsap="hero-line"]',
-            { y: 36, opacity: 0, duration: 0.65, stagger: 0.08 },
-            0.15
+            { y: 32, opacity: 0, duration: 0.75, stagger: 0.065 },
+            0.1
           )
           .from(
             '[data-gsap="hero-copy"]',
-            { y: 20, opacity: 0, duration: 0.5, stagger: 0.08 },
-            0.4
+            { y: 18, opacity: 0, duration: 0.6, stagger: 0.06 },
+            0.3
           )
           .from(
             '[data-gsap="hero-cta"]',
-            { y: 16, opacity: 0, scale: 0.96, duration: 0.45, stagger: 0.08 },
-            0.55
+            { y: 14, opacity: 0, scale: 0.97, duration: 0.55, stagger: 0.06 },
+            0.42
           )
           .from(
             '[data-gsap="hero-social"]',
-            { y: 14, opacity: 0, duration: 0.45 },
-            0.65
+            { y: 12, opacity: 0, duration: 0.5 },
+            0.5
           )
           .from(
             '[data-gsap="hero-bdc-tile"]',
             {
-              scale: 0.65,
-              rotation: -8,
+              scale: 0.72,
+              rotation: -6,
               opacity: 0,
-              duration: 0.45,
-              stagger: 0.07,
-              ease: "back.out(1.7)",
+              duration: 0.55,
+              stagger: 0.055,
+              ease: "back.out(1.6)",
             },
-            0.65
+            0.5
           );
 
-        // 2. Hero Background Subtle Scroll Parallax
+        // 2. Hero Background 1:1 Frame-Locked Parallax (tanpa scrub lag & tanpa repaint opacity)
         const heroSection = rootRef.current?.querySelector("#hero");
         const heroBg = rootRef.current?.querySelector('[data-gsap="hero-bg"]');
         if (heroSection && heroBg) {
           gsap.to(heroBg, {
             yPercent: 10,
             ease: "none",
+            force3D: true,
             scrollTrigger: {
               trigger: heroSection,
               start: "top top",
               end: "bottom top",
-              scrub: 1,
+              scrub: true,
             },
           });
         }
@@ -93,11 +103,14 @@ export function LandingGsapWrapper({ children }: LandingGsapWrapperProps) {
         // 3. Section Headers Reveal
         gsap.utils.toArray<HTMLElement>('[data-gsap="section-header"]').forEach((header) => {
           gsap.from(header, {
-            y: 24,
+            y: 20,
             opacity: 0,
-            duration: 0.6,
-            ease: "power2.out",
-            clearProps: "transform,opacity",
+            duration: 0.7,
+            ease: "expo.out",
+            force3D: true,
+            transition: "none",
+            willChange: "transform, opacity",
+            clearProps: cleanProps,
             scrollTrigger: {
               trigger: header,
               start: "top 88%",
@@ -112,13 +125,16 @@ export function LandingGsapWrapper({ children }: LandingGsapWrapperProps) {
           if (cards.length === 0) return;
 
           gsap.from(cards, {
-            y: 30,
+            y: 26,
             opacity: 0,
-            scale: 0.98,
-            duration: 0.6,
-            stagger: 0.1,
-            ease: "power2.out",
-            clearProps: "transform,opacity",
+            scale: 0.985,
+            duration: 0.7,
+            stagger: 0.075,
+            ease: "expo.out",
+            force3D: true,
+            transition: "none",
+            willChange: "transform, opacity",
+            clearProps: cleanProps,
             scrollTrigger: {
               trigger: group,
               start: "top 86%",
@@ -127,14 +143,17 @@ export function LandingGsapWrapper({ children }: LandingGsapWrapperProps) {
           });
         });
 
-        // 5. Single Reveal Blocks (e.g., Banner, CTA)
+        // 5. Single Reveal Blocks (CTA)
         gsap.utils.toArray<HTMLElement>('[data-gsap="reveal-single"]').forEach((el) => {
           gsap.from(el, {
-            y: 26,
+            y: 22,
             opacity: 0,
-            duration: 0.65,
-            ease: "power2.out",
-            clearProps: "transform,opacity",
+            duration: 0.75,
+            ease: "expo.out",
+            force3D: true,
+            transition: "none",
+            willChange: "transform, opacity",
+            clearProps: cleanProps,
             scrollTrigger: {
               trigger: el,
               start: "top 88%",
@@ -151,8 +170,8 @@ export function LandingGsapWrapper({ children }: LandingGsapWrapperProps) {
           const state = { value: 0 };
           gsap.to(state, {
             value: rawTarget,
-            duration: 1.2,
-            ease: "power2.out",
+            duration: 1.0,
+            ease: "expo.out",
             scrollTrigger: {
               trigger: counterEl,
               start: "top 90%",
