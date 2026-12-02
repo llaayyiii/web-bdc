@@ -6,6 +6,7 @@ import { hydrateFromDb } from "@/lib/data/db";
 import { BdcDots } from "@/components/ui/BdcDots";
 import { SmartNavbar } from "@/components/layout/SmartNavbar";
 import { CompetitionFeedGrid } from "@/components/competitions/CompetitionFeedGrid";
+import { LandingGsapWrapper } from "@/components/landing/LandingGsapWrapper";
 import {
   ArrowRight,
   ShieldCheck,
@@ -36,6 +37,7 @@ export default async function HomePage() {
   const portalLabel = user ? "Buka Dasbor Mahasiswa" : "Masuk Portal";
 
   return (
+    <LandingGsapWrapper>
     <div className="bdc-page-gradient min-h-screen text-bdc-midnight font-sans selection:bg-bdc-yellow selection:text-bdc-midnight overflow-x-hidden">
       {/* ==================== NAVIGATION BAR ==================== */}
       <SmartNavbar>
@@ -150,7 +152,8 @@ export default async function HomePage() {
       >
         {/* Latar hero bergambar dengan gradient penyeimbang */}
         <div
-          className="absolute inset-0 bg-cover bg-center pointer-events-none"
+          data-gsap="hero-bg"
+          className="absolute inset-0 bg-cover bg-center pointer-events-none will-change-transform"
           style={{ backgroundImage: "url('/hero-bg.png')" }}
           aria-hidden="true"
         >
@@ -159,7 +162,7 @@ export default async function HomePage() {
         <div className="relative w-full max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           {/* Kolom Kiri — Intro */}
           <div className="lg:col-span-7 space-y-5">
-            <div className="flex items-center gap-2">
+            <div data-gsap="hero-badge" className="flex items-center gap-2">
               <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-bdc-blue">
                 [ 00 // Pengembangan Bisnis BDC UTDI ]
               </span>
@@ -167,20 +170,20 @@ export default async function HomePage() {
             </div>
 
             <h1 className="font-pixel text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-black tracking-tight leading-[1.05] text-bdc-midnight">
-              Build.
+              <span data-gsap="hero-line" className="inline-block">Build.</span>
               <br />
-              Connect.
+              <span data-gsap="hero-line" className="inline-block">Connect.</span>
               <br />
-              <span className="text-bdc-blue">Grow Your</span>
+              <span data-gsap="hero-line" className="inline-block text-bdc-blue">Grow Your</span>
               <br />
-              Business.
+              <span data-gsap="hero-line" className="inline-block">Business.</span>
             </h1>
 
-            <p className="font-space text-xl sm:text-2xl font-bold text-bdc-muted tracking-tight">
+            <p data-gsap="hero-copy" className="font-space text-xl sm:text-2xl font-bold text-bdc-muted tracking-tight">
               Platform Pengembangan Bisnis BDC UTDI.
             </p>
 
-            <p className="text-sm text-slate-600 leading-relaxed max-w-xl">
+            <p data-gsap="hero-copy" className="text-sm text-slate-600 leading-relaxed max-w-xl">
               Business Development Club (BDC) UTDI membantu mahasiswa mengembangkan ide,
               memahami pasar, membangun jejaring, dan mengubah peluang menjadi usaha yang
               memiliki arah pertumbuhan yang jelas.
@@ -189,6 +192,7 @@ export default async function HomePage() {
             {/* CTA */}
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <Link
+                data-gsap="hero-cta"
                 href={portalHref}
                 className="retro-btn px-6 py-3 rounded-xl bg-bdc-navy hover:bg-bdc-midnight text-white text-xs font-black shadow-retro flex items-center gap-2"
               >
@@ -196,6 +200,7 @@ export default async function HomePage() {
                 <ArrowRight className="w-4 h-4 text-bdc-yellow" />
               </Link>
               <Link
+                data-gsap="hero-cta"
                 href="/verify"
                 className="retro-btn px-5 py-3 rounded-xl bg-[#fffefa] hover:bg-white text-bdc-midnight text-xs font-bold shadow-retro-sm flex items-center gap-2"
               >
@@ -205,12 +210,13 @@ export default async function HomePage() {
             </div>
 
             {/* Bukti Sosial (Data Real) */}
-            <div className="flex flex-wrap items-center justify-between gap-4 pt-5 border-t border-[#d9dfd7]">
+            <div data-gsap="hero-social" className="flex flex-wrap items-center justify-between gap-4 pt-5 border-t border-[#d9dfd7]">
               <div className="flex items-center gap-3">
                 <div className="flex -space-x-2" aria-hidden="true">
                   {["B", "D", "C"].map((letter, i) => (
                     <span
                       key={letter}
+                      data-gsap="hero-bdc-tile"
                       className={`w-9 h-9 rounded-lg border font-pixel font-bold text-xs flex items-center justify-center ${
                         i === 0
                           ? "bg-bdc-navy text-white border-bdc-midnight"
@@ -276,9 +282,9 @@ export default async function HomePage() {
 
       {/* ==================== KARTU INFO LOMBA + METRIK (Inset Bar Berwarna) ==================== */}
       <section className="max-w-7xl mx-auto px-6 lg:px-16 pt-6 pb-6">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div data-gsap="reveal-group" className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {/* Kartu Info Lomba & Event — lebar sama dengan kartu Anggota & XP */}
-          <div className="bg-[#fffefa] p-5 rounded-2xl border border-[#d9dfd7] shadow-[inset_0_4px_0_#F7B500] flex flex-col justify-between">
+          <div data-gsap="reveal-card" className="bg-[#fffefa] p-5 rounded-2xl border border-[#d9dfd7] shadow-[inset_0_4px_0_#F7B500] flex flex-col justify-between">
             <div className="flex items-center justify-between">
               <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500">
                 Info Lomba &amp; Event
@@ -289,7 +295,11 @@ export default async function HomePage() {
             </div>
             <div className="mt-2 space-y-2.5">
               <div className="flex items-baseline gap-1.5">
-                <span className="font-pixel text-3xl font-black text-bdc-midnight">
+                <span
+                  data-gsap="counter"
+                  data-count-target={activeCompetitions.length}
+                  className="font-pixel text-3xl font-black text-bdc-midnight"
+                >
                   {activeCompetitions.length}
                 </span>
                 <span className="font-mono text-xs font-bold text-slate-500">Dibuka</span>
@@ -340,7 +350,7 @@ export default async function HomePage() {
           </div>
 
           {/* Metrik 2: Anggota Terdaftar */}
-          <div className="bg-[#fffefa] p-5 rounded-2xl border border-[#d9dfd7] shadow-[inset_0_4px_0_#34A853] flex flex-col justify-between">
+          <div data-gsap="reveal-card" className="bg-[#fffefa] p-5 rounded-2xl border border-[#d9dfd7] shadow-[inset_0_4px_0_#34A853] flex flex-col justify-between">
             <div className="flex items-center justify-between">
               <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500">
                 Anggota Terdaftar
@@ -351,7 +361,11 @@ export default async function HomePage() {
             </div>
             <div className="mt-2">
               <div className="flex items-baseline gap-1.5">
-                <span className="font-pixel text-3xl font-black text-bdc-midnight">
+                <span
+                  data-gsap="counter"
+                  data-count-target={learners.length}
+                  className="font-pixel text-3xl font-black text-bdc-midnight"
+                >
                   {learners.length}
                 </span>
                 <span className="font-mono text-xs font-bold text-emerald-700">Mahasiswa</span>
@@ -363,7 +377,7 @@ export default async function HomePage() {
           </div>
 
           {/* Metrik 3: XP Teratas */}
-          <div className="bg-[#fffefa] p-5 rounded-2xl border border-[#d9dfd7] shadow-[inset_0_4px_0_#EA4335] flex flex-col justify-between">
+          <div data-gsap="reveal-card" className="bg-[#fffefa] p-5 rounded-2xl border border-[#d9dfd7] shadow-[inset_0_4px_0_#EA4335] flex flex-col justify-between">
             <div className="flex items-center justify-between">
               <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500">
                 XP Teratas
@@ -374,7 +388,11 @@ export default async function HomePage() {
             </div>
             <div className="mt-2">
               <div className="flex items-baseline gap-1.5">
-                <span className="font-pixel text-3xl font-black text-bdc-midnight">
+                <span
+                  data-gsap="counter"
+                  data-count-target={topLearners[0]?.points ?? 0}
+                  className="font-pixel text-3xl font-black text-bdc-midnight"
+                >
                   {topLearners[0]?.points ?? 0}
                 </span>
                 <span className="font-mono text-xs font-bold text-bdc-gold">XP</span>
@@ -389,16 +407,16 @@ export default async function HomePage() {
 
       {/* ==================== TENTANG KAMI ==================== */}
       <section id="tentang" className="scroll-mt-24 max-w-7xl mx-auto px-6 lg:px-16 py-14">
-        <div className="flex items-center gap-2 mb-7">
+        <div data-gsap="section-header" className="flex items-center gap-2 mb-7">
           <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-bdc-blue">
             [ 01 // Tentang Kami ]
           </span>
           <BdcDots size="sm" />
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-start">
+        <div data-gsap="reveal-group" className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-start">
           {/* Kiri: Judul besar & testimoni */}
-          <div className="space-y-6">
+          <div data-gsap="reveal-card" className="space-y-6">
             <h2 className="font-pixel text-3xl md:text-4xl lg:text-5xl font-black tracking-tight text-bdc-midnight leading-[1.1]">
               Smart Solutions Designed to{" "}
               <span className="text-bdc-blue">Drive</span> Your Success.
@@ -421,7 +439,7 @@ export default async function HomePage() {
           </div>
 
           {/* Kanan: Panel penjelasan */}
-          <div className="space-y-5">
+          <div data-gsap="reveal-card" className="space-y-5">
             <p className="text-sm text-slate-600 font-medium leading-relaxed">
               Kami memberdayakan mahasiswa dengan program praktis untuk menemukan peluang pasar,
               menyusun strategi bisnis, memperkuat pemasaran, dan memperluas jejaring profesional.
@@ -483,7 +501,7 @@ export default async function HomePage() {
       {/* ==================== PROGRAM UNGGULAN ==================== */}
       <section id="pilar" className="scroll-mt-24 border-t border-[#d9dfd7]">
         <div className="max-w-7xl mx-auto px-6 lg:px-16 py-14">
-          <div className="flex justify-between items-start flex-wrap gap-6 mb-10">
+          <div data-gsap="section-header" className="flex justify-between items-start flex-wrap gap-6 mb-10">
             <div className="space-y-3">
               <div className="flex items-center gap-2">
                 <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-bdc-blue">
@@ -513,9 +531,9 @@ export default async function HomePage() {
           </div>
 
           {/* 3 Kartu Program */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div data-gsap="reveal-group" className="grid grid-cols-1 md:grid-cols-3 gap-5">
             {/* Kartu 1 — Inkubasi Bisnis */}
-            <div className="bg-[#fffefa] border border-[#d9dfd7] hover:border-bdc-midnight shadow-retro-sm hover:shadow-retro rounded-2xl p-6 transition-all group flex flex-col hover:-translate-y-1">
+            <div data-gsap="reveal-card" className="bg-[#fffefa] border border-[#d9dfd7] hover:border-bdc-midnight shadow-retro-sm hover:shadow-retro rounded-2xl p-6 transition-all group flex flex-col hover:-translate-y-1">
               <div className="space-y-3.5">
                 <div className="w-11 h-11 bg-blue-50 border border-blue-100 rounded-xl flex items-center justify-center text-bdc-blue">
                   <Zap className="w-5 h-5" />
@@ -542,7 +560,7 @@ export default async function HomePage() {
             </div>
 
             {/* Kartu 2 — Strategi Bisnis & Pemasaran */}
-            <div className="bg-[#fffefa] border border-[#d9dfd7] hover:border-bdc-midnight shadow-retro-sm hover:shadow-retro rounded-2xl p-6 transition-all group flex flex-col hover:-translate-y-1">
+            <div data-gsap="reveal-card" className="bg-[#fffefa] border border-[#d9dfd7] hover:border-bdc-midnight shadow-retro-sm hover:shadow-retro rounded-2xl p-6 transition-all group flex flex-col hover:-translate-y-1">
               <div className="space-y-3.5">
                 <div className="w-11 h-11 bg-purple-50 border border-purple-100 rounded-xl flex items-center justify-center text-bdc-navy">
                   <Monitor className="w-5 h-5" />
@@ -569,7 +587,7 @@ export default async function HomePage() {
             </div>
 
             {/* Kartu 3 — Jejaring & Sertifikasi */}
-            <div className="bg-[#fffefa] border border-[#d9dfd7] hover:border-bdc-midnight shadow-retro-sm hover:shadow-retro rounded-2xl p-6 transition-all group flex flex-col hover:-translate-y-1">
+            <div data-gsap="reveal-card" className="bg-[#fffefa] border border-[#d9dfd7] hover:border-bdc-midnight shadow-retro-sm hover:shadow-retro rounded-2xl p-6 transition-all group flex flex-col hover:-translate-y-1">
               <div className="space-y-3.5">
                 <div className="w-11 h-11 bg-emerald-50 border border-emerald-100 rounded-xl flex items-center justify-center text-bdc-green">
                   <GraduationCap className="w-5 h-5" />
@@ -601,7 +619,7 @@ export default async function HomePage() {
       {/* ==================== INFO LOMBA & EVENT (TAMPILAN LENGKAP) ==================== */}
       <section id="lomba" className="scroll-mt-24 border-t border-[#d9dfd7]">
         <div className="max-w-7xl mx-auto px-6 lg:px-16 py-14 space-y-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-5">
+          <div data-gsap="section-header" className="flex flex-col md:flex-row md:items-end justify-between gap-5">
             <div className="space-y-3">
               <div className="flex items-center gap-2">
                 <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-amber-600">
@@ -646,7 +664,7 @@ export default async function HomePage() {
 
       {/* ==================== CALL TO ACTION ==================== */}
       <section id="gabung" className="scroll-mt-24 max-w-7xl mx-auto px-6 lg:px-16 pb-14">
-        <div className="bg-[#fffefa] border border-[#d9dfd7] shadow-[inset_0_4px_0_#EEDD55] rounded-2xl px-6 py-12 md:py-14 text-center relative overflow-hidden">
+        <div data-gsap="reveal-single" className="bg-[#fffefa] border border-[#d9dfd7] shadow-[inset_0_4px_0_#EEDD55] rounded-2xl px-6 py-12 md:py-14 text-center relative overflow-hidden">
           <div className="absolute -top-20 -right-20 w-56 h-56 bg-bdc-yellow/20 rounded-full blur-2xl pointer-events-none" />
           <div className="absolute -bottom-20 -left-20 w-56 h-56 bg-bdc-blue/10 rounded-full blur-2xl pointer-events-none" />
 
@@ -785,5 +803,6 @@ export default async function HomePage() {
         </div>
       </footer>
     </div>
+    </LandingGsapWrapper>
   );
 }
