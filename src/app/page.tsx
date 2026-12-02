@@ -3,10 +3,9 @@ import Image from "next/image";
 import { getCurrentUser } from "@/lib/actions/auth";
 import { bdcStore } from "@/lib/data/store";
 import { hydrateFromDb } from "@/lib/data/db";
-import { Competition } from "@/lib/types/database";
 import { BdcDots } from "@/components/ui/BdcDots";
 import { SmartNavbar } from "@/components/layout/SmartNavbar";
-import { CompetitionThumbnail } from "@/components/competitions/CompetitionThumbnail";
+import { CompetitionFeedGrid } from "@/components/competitions/CompetitionFeedGrid";
 import {
   ArrowRight,
   ShieldCheck,
@@ -17,80 +16,7 @@ import {
   Zap,
   Monitor,
   GraduationCap,
-  CalendarDays,
-  ExternalLink,
-  FileDown,
 } from "lucide-react";
-
-function guidebookUrl(path: string) {
-  const base = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
-  return `${base}/storage/v1/object/public/guidebooks/${encodeURIComponent(path)}`;
-}
-
-function CompetitionCard({ competition }: { competition: Competition }) {
-  const deadlineText = competition.expires_at
-    ? new Date(competition.expires_at).toLocaleDateString("id-ID", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-        timeZone: "Asia/Jakarta",
-      }) + " WIB"
-    : null;
-
-  return (
-    <div className="bg-[#fffefa] rounded-2xl border border-[#d9dfd7] border-t-4 border-t-[#F7B500] overflow-hidden flex flex-col group">
-      <CompetitionThumbnail imageUrl={competition.image_url} title={competition.title} />
-
-      <div className="p-5 space-y-3 flex-1 flex flex-col">
-        <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold uppercase tracking-wide border bg-emerald-50 border-emerald-300 text-emerald-700">
-            Masih Dibuka
-          </span>
-          {deadlineText && (
-            <span className="inline-flex items-center gap-1 text-[10px] font-mono text-slate-500">
-              <CalendarDays className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate max-w-[150px]">{deadlineText}</span>
-            </span>
-          )}
-        </div>
-
-        <h3 className="font-space text-base font-bold text-bdc-midnight group-hover:text-bdc-blue transition-colors leading-snug">
-          {competition.title}
-        </h3>
-        {competition.description && (
-          <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed flex-1">
-            {competition.description}
-          </p>
-        )}
-
-        <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center gap-2">
-          <a
-            href={competition.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="retro-btn px-3.5 py-1.5 rounded-xl bg-bdc-navy hover:bg-bdc-midnight text-white text-xs font-bold transition-all shadow-retro-sm flex items-center gap-1.5 font-space"
-          >
-            <span>Buka Lomba</span>
-            <ExternalLink className="w-3.5 h-3.5" />
-          </a>
-          {competition.guidebook_path && (
-            <a
-              href={guidebookUrl(competition.guidebook_path)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="retro-btn px-3.5 py-1.5 rounded-xl bg-[#fffefa] text-bdc-midnight border border-bdc-midnight text-xs font-bold transition-all shadow-retro-sm flex items-center gap-1.5 font-space hover:bg-[#fff8e6]"
-            >
-              <FileDown className="w-3.5 h-3.5 text-bdc-blue" />
-              <span>Guidebook</span>
-            </a>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
 
 export default async function HomePage() {
   await hydrateFromDb();
@@ -713,11 +639,7 @@ export default async function HomePage() {
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-              {activeCompetitions.map((c) => (
-                <CompetitionCard key={c.id} competition={c} />
-              ))}
-            </div>
+            <CompetitionFeedGrid competitions={activeCompetitions} variant="feed-only" />
           )}
         </div>
       </section>

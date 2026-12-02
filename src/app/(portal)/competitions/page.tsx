@@ -1,99 +1,12 @@
 import { hydrateFromDb } from "@/lib/data/db";
 import { bdcStore, deriveCompetitionStatus } from "@/lib/data/store";
 import { BdcDots } from "@/components/ui/BdcDots";
-import { CompetitionThumbnail } from "@/components/competitions/CompetitionThumbnail";
-import { Competition } from "@/lib/types/database";
+import { CompetitionFeedGrid } from "@/components/competitions/CompetitionFeedGrid";
 import {
   Trophy,
-  ExternalLink,
-  FileDown,
   CalendarDays,
   Megaphone,
 } from "lucide-react";
-
-function guidebookUrl(path: string) {
-  const base = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
-  return `${base}/storage/v1/object/public/guidebooks/${encodeURIComponent(path)}`;
-}
-
-function CompetitionCard({ competition }: { competition: Competition }) {
-  const expired = deriveCompetitionStatus(competition) === "expired";
-  const deadlineText = competition.expires_at
-    ? new Date(competition.expires_at).toLocaleDateString("id-ID", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-        timeZone: "Asia/Jakarta",
-      }) + " WIB"
-    : null;
-
-  return (
-    <div
-      className={`retro-card rounded-2xl overflow-hidden flex flex-col group ${
-        expired ? "opacity-70" : ""
-      }`}
-    >
-      {/* Gambar preview lomba */}
-      <CompetitionThumbnail imageUrl={competition.image_url} title={competition.title} />
-
-      <div className="p-5 space-y-3 flex-1 flex flex-col">
-        {/* Status & batas waktu */}
-        <div className="flex items-center justify-between gap-2">
-          <span
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold uppercase tracking-wide border ${
-              expired
-                ? "bg-slate-100 border-slate-300 text-slate-500"
-                : "bg-emerald-50 border-emerald-300 text-emerald-700"
-            }`}
-          >
-            {expired ? "Kadaluarsa" : "Masih Dibuka"}
-          </span>
-          {deadlineText && (
-            <span className="inline-flex items-center gap-1 text-[10px] font-mono text-slate-500">
-              <CalendarDays className="w-3.5 h-3.5" />
-              <span className="truncate max-w-[150px]">{deadlineText}</span>
-            </span>
-          )}
-        </div>
-
-        <h2 className="font-space text-base font-bold text-bdc-midnight group-hover:text-bdc-blue transition-colors leading-snug">
-          {competition.title}
-        </h2>
-        {competition.description && (
-          <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed font-sans flex-1">
-            {competition.description}
-          </p>
-        )}
-
-        {/* Aksi */}
-        <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center gap-2">
-          <a
-            href={competition.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="retro-btn px-3.5 py-1.5 rounded-xl bg-bdc-navy hover:bg-bdc-midnight text-white text-xs font-bold transition-all shadow-retro-sm flex items-center gap-1.5 font-space"
-          >
-            <span>Buka Lomba</span>
-            <ExternalLink className="w-3.5 h-3.5" />
-          </a>
-          {competition.guidebook_path && (
-            <a
-              href={guidebookUrl(competition.guidebook_path)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="retro-btn px-3.5 py-1.5 rounded-xl bg-[#fffefa] text-bdc-midnight border border-bdc-midnight text-xs font-bold transition-all shadow-retro-sm flex items-center gap-1.5 font-space hover:bg-[#fff8e6]"
-            >
-              <FileDown className="w-3.5 h-3.5 text-bdc-blue" />
-              <span>Guidebook</span>
-            </a>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
 
 export default async function CompetitionsPage() {
   await hydrateFromDb();
@@ -137,11 +50,7 @@ export default async function CompetitionsPage() {
             </h2>
             <div className="flex-1 h-px bg-[#d9dfd7]" />
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-            {ongoing.map((c) => (
-              <CompetitionCard key={c.id} competition={c} />
-            ))}
-          </div>
+          <CompetitionFeedGrid competitions={ongoing} variant="cards" />
         </section>
       )}
 
@@ -155,11 +64,11 @@ export default async function CompetitionsPage() {
             </h2>
             <div className="flex-1 h-px bg-[#d9dfd7]" />
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-            {expired.map((c) => (
-              <CompetitionCard key={c.id} competition={c} />
-            ))}
-          </div>
+          <CompetitionFeedGrid
+            competitions={expired}
+            expiredIds={expired.map((c) => c.id)}
+            variant="cards"
+          />
         </section>
       )}
 
