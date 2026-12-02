@@ -56,23 +56,35 @@ export function CompetitionFeedGrid({
 
   return (
     <>
-      {variant === "feed-only" ? (
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-5">
-          {competitions.map((competition) => (
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-5">
+        {competitions.map((competition) => {
+          const isExpired = variant === "cards" && expiredSet.has(competition.id);
+          return (
             <button
               key={competition.id}
               type="button"
               onClick={() => setSelected(competition)}
               aria-label={`Lihat detail ${competition.title}`}
-              className="group relative aspect-[4/5] w-full rounded-2xl overflow-hidden border border-[#d9dfd7] bg-[#0f172a] text-left shadow-sm hover:shadow-md transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-bdc-blue"
+              className={`group relative aspect-[4/5] w-full rounded-2xl overflow-hidden border border-[#d9dfd7] bg-[#0f172a] text-left shadow-sm hover:shadow-md transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-bdc-blue ${
+                isExpired ? "opacity-65" : ""
+              }`}
             >
               {competition.image_url ? (
-                /* eslint-disable-next-line @next/next/no-img-element */
-                <img
-                  src={competition.image_url}
-                  alt={competition.title}
-                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                />
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={competition.image_url}
+                    alt=""
+                    aria-hidden="true"
+                    className="absolute inset-0 w-full h-full object-cover blur-xl scale-110 opacity-35 pointer-events-none"
+                  />
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={competition.image_url}
+                    alt={competition.title}
+                    className="relative z-10 w-full h-full object-contain transition-transform duration-300 group-hover:scale-[1.03]"
+                  />
+                </>
               ) : (
                 <div className="w-full h-full bg-bdc-navy flex flex-col items-center justify-center p-4 text-center gap-3">
                   <Trophy className="w-10 h-10 text-bdc-yellow" />
@@ -82,48 +94,8 @@ export function CompetitionFeedGrid({
                 </div>
               )}
 
-              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex flex-col justify-end p-3 sm:p-4">
-                <p className="font-space text-xs sm:text-sm font-bold text-white line-clamp-2">
-                  {competition.title}
-                </p>
-                <span className="font-mono text-[10px] text-bdc-yellow mt-0.5">
-                  Klik untuk lihat detail →
-                </span>
-              </div>
-            </button>
-          ))}
-        </div>
-      ) : (
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-5">
-          {competitions.map((competition) => {
-            const isExpired = expiredSet.has(competition.id);
-            return (
-              <button
-                key={competition.id}
-                type="button"
-                onClick={() => setSelected(competition)}
-                aria-label={`Lihat detail ${competition.title}`}
-                className={`group relative aspect-[4/5] w-full rounded-2xl overflow-hidden border border-[#d9dfd7] bg-[#0f172a] text-left shadow-sm hover:shadow-md transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-bdc-blue ${
-                  isExpired ? "opacity-65" : ""
-                }`}
-              >
-                {competition.image_url ? (
-                  /* eslint-disable-next-line @next/next/no-img-element */
-                  <img
-                    src={competition.image_url}
-                    alt={competition.title}
-                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                  />
-                ) : (
-                  <div className="w-full h-full bg-bdc-navy flex flex-col items-center justify-center p-4 text-center gap-3">
-                    <Trophy className="w-10 h-10 text-bdc-yellow" />
-                    <span className="font-space text-xs sm:text-sm font-bold text-white line-clamp-3">
-                      {competition.title}
-                    </span>
-                  </div>
-                )}
-
-                <div className="absolute top-2.5 left-2.5">
+              {variant === "cards" && (
+                <div className="absolute top-2.5 left-2.5 z-20">
                   <span
                     className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase border backdrop-blur-sm ${
                       isExpired
@@ -134,20 +106,20 @@ export function CompetitionFeedGrid({
                     {isExpired ? "Kadaluarsa" : "Masih Dibuka"}
                   </span>
                 </div>
+              )}
 
-                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex flex-col justify-end p-3 sm:p-4">
-                  <p className="font-space text-xs sm:text-sm font-bold text-white line-clamp-2">
-                    {competition.title}
-                  </p>
-                  <span className="font-mono text-[10px] text-bdc-yellow mt-0.5">
-                    Klik untuk lihat detail →
-                  </span>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      )}
+              <div className="absolute inset-0 z-20 bg-gradient-to-t from-black/75 via-black/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex flex-col justify-end p-3 sm:p-4">
+                <p className="font-space text-xs sm:text-sm font-bold text-white line-clamp-2">
+                  {competition.title}
+                </p>
+                <span className="font-mono text-[10px] text-bdc-yellow mt-0.5">
+                  Klik untuk lihat detail →
+                </span>
+              </div>
+            </button>
+          );
+        })}
+      </div>
 
       {/* Modal Detail ala Instagram */}
       {selected && (
