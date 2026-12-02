@@ -204,8 +204,13 @@ export function CompetitionFeedGrid({
               {/* Header */}
               <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0 bg-[#fffefa]">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-full bg-bdc-navy text-bdc-yellow font-pixel font-black text-[11px] flex items-center justify-center shrink-0">
-                    BDC
+                  <div className="w-9 h-9 rounded-full bg-[#fffefa] border border-slate-200 p-1 flex items-center justify-center shrink-0 overflow-hidden shadow-xs">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src="/logo.svg"
+                      alt="BDC"
+                      className="w-full h-full object-contain"
+                    />
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
